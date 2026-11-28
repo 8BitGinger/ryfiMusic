@@ -1,11 +1,15 @@
 import React, { useMemo, useRef, useState, useEffect } from 'react'
 import { albumPalettes } from '../data/library.js'
 
-export function AlbumArt({ track, size = 48, style = {}, className = '' }) {
+// `eager` skips the lazy IntersectionObserver gate. Use it for art that is always
+// on screen (e.g. the full-screen player), where the slide-in animation starts the
+// element off-screen and the observer can miss it.
+export function AlbumArt({ track, size = 48, style = {}, className = '', eager = false }) {
   const ref = useRef(null)
-  const [visible, setVisible] = useState(false)
+  const [visible, setVisible] = useState(eager)
 
   useEffect(() => {
+    if (eager) return
     const el = ref.current
     if (!el) return
     const observer = new IntersectionObserver(
@@ -19,7 +23,7 @@ export function AlbumArt({ track, size = 48, style = {}, className = '' }) {
     )
     observer.observe(el)
     return () => observer.disconnect()
-  }, [])
+  }, [eager])
 
   const palette = useMemo(() => {
     if (!track) return ['#1a1a2e', '#16213e', '#0f3460']
@@ -50,7 +54,7 @@ export function AlbumArt({ track, size = 48, style = {}, className = '' }) {
         alt={track?.title}
         width={size}
         height={size}
-        loading="lazy"
+        loading={eager ? 'eager' : 'lazy'}
         style={{ width: size, height: size, objectFit: 'cover', borderRadius: 'inherit', ...style }}
         className={className}
       />

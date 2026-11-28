@@ -5,7 +5,6 @@ import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts.js'
 import { Sidebar } from './components/Sidebar.jsx'
 import { PlayerBar } from './components/PlayerBar.jsx'
 import { FullScreenPlayer } from './components/FullScreenPlayer.jsx'
-import { ZenMode } from './components/ZenMode.jsx'
 import { MobileNav } from './components/MobileNav.jsx'
 
 const HomeView = lazy(() => import('./components/HomeView.jsx').then(m => ({ default: m.HomeView })))
@@ -31,7 +30,7 @@ function MainContent() {
 
 export default function App() {
   useKeyboardShortcuts()
-  const { isPlayerExpanded, isZenMode, currentTrack } = usePlayerStore()
+  const { isPlayerExpanded, currentTrack } = usePlayerStore()
 
   return (
     <div style={{
@@ -78,15 +77,8 @@ export default function App() {
 
       {/* Full-screen player overlay */}
       <AnimatePresence>
-        {isPlayerExpanded && currentTrack && !isZenMode && (
+        {isPlayerExpanded && currentTrack && (
           <FullScreenPlayer key="fullscreen-player" />
-        )}
-      </AnimatePresence>
-
-      {/* Zen mode overlay */}
-      <AnimatePresence>
-        {isZenMode && currentTrack && (
-          <ZenMode key="zen-mode" />
         )}
       </AnimatePresence>
     </div>

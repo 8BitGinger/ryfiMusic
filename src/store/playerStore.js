@@ -18,6 +18,14 @@ function createHowl(src, onEnd, onLoad, volume) {
   return howl
 }
 
+// Current playback position in seconds, read straight from the audio element.
+// Used by visuals that need a smooth, frame-accurate clock.
+export function getPlaybackTime() {
+  if (!howl) return null
+  const s = howl.seek()
+  return typeof s === 'number' ? s : null
+}
+
 export const usePlayerStore = create((set, get) => ({
   // ── Library ────────────────────────────────────────────────────────────────
   tracks,
@@ -42,14 +50,12 @@ export const usePlayerStore = create((set, get) => ({
   activePlaylistId: null,
   isSidebarOpen: true,
   isPlayerExpanded: false,
-  isZenMode: false,
 
   // ── Actions ────────────────────────────────────────────────────────────────
   setActiveView: (view, playlistId = null) =>
     set({ activeView: view, activePlaylistId: playlistId }),
 
   setPlayerExpanded: (v) => set({ isPlayerExpanded: v }),
-  setZenMode: (v) => set({ isZenMode: v }),
 
   playTrack: (track, playlist = null, queueOverride = null) => {
     const state = get()

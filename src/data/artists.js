@@ -10,20 +10,10 @@ export const featuredArtist = {
   bio: 'Genre-bending AI-assisted music producer crafting soundscapes that live at the intersection of human emotion and machine creativity. From dark trap to spiritual hip-hop, country to nu-metal — every track is an experiment in what music can feel like when the rules don\'t apply.',
   portfolioUrl: 'https://music.apple.com/us/artist/8bitginger/6790270313',  // ← update with your portfolio URL
   sunoUrl: 'https://suno.com/@8bitginger', // ← if you have a Suno profile, add the URL here
-  stats: { tracks: '453+', streams: '23k' },
+  stats: { tracks: '510+', streams: '27k' },
 }
 
 export const collaborators = [
-  {
-    id: 'timbaland',
-    name: 'Timbaland',
-    image: '/timbaland.webp',
-    sunoUrl: 'https://suno.com/@timbaland',
-    collab: 'Remix Contest - Let\'s Get High',
-  },
-
-
-  
   {
     id: 'arvyn',
     name: 'ARVYN',

@@ -1,0 +1,651 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Full-screen player
+   Colors come from the cover art via --c0 / --c1 / --c2 (+ -rgb variants).
+   --beat (0–1) is driven every frame by AuraCanvas.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+@property --c0 { syntax: '<color>'; inherits: true; initial-value: #0fccfc; }
+@property --c1 { syntax: '<color>'; inherits: true; initial-value: #7c3aed; }
+@property --c2 { syntax: '<color>'; inherits: true; initial-value: #080a0f; }
+
+.fsp-root {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  overflow: hidden;
+  isolation: isolate;
+  background: #04050a;
+  color: #fff;
+  touch-action: none;
+  --beat: 0;
+  transition: --c0 1.2s ease, --c1 1.2s ease, --c2 1.2s ease;
+}
+
+/* ── Backdrop ──────────────────────────────────────────────────────────────── */
+.fsp-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 30%, var(--c2), #04050a 75%);
+}
+
+.fsp-bg-art {
+  position: absolute;
+  inset: -20%;
+  background-size: cover;
+  background-position: center;
+  filter: blur(90px) saturate(1.7) brightness(0.5);
+  animation: fsp-drift 50s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes fsp-drift {
+  from { transform: scale(1.15) rotate(0deg); }
+  to   { transform: scale(1.35) rotate(14deg) translate3d(-3%, 2%, 0); }
+}
+
+.fsp-aurora span {
+  position: absolute;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  opacity: calc(0.4 + var(--beat) * 0.3);
+  will-change: transform, opacity;
+}
+.fsp-aurora .a1 {
+  width: 75vmax; height: 75vmax;
+  top: -30vmax; left: -20vmax;
+  background: radial-gradient(circle, rgba(var(--c0-rgb), 0.5) 0%, transparent 62%);
+  animation: fsp-float-a 26s ease-in-out infinite alternate;
+}
+.fsp-aurora .a2 {
+  width: 80vmax; height: 80vmax;
+  bottom: -35vmax; right: -25vmax;
+  background: radial-gradient(circle, rgba(var(--c1-rgb), 0.45) 0%, transparent 62%);
+  animation: fsp-float-b 34s ease-in-out infinite alternate;
+}
+.fsp-aurora .a3 {
+  width: 50vmax; height: 50vmax;
+  top: 25%; left: 35%;
+  background: radial-gradient(circle, rgba(var(--c1-rgb), 0.28) 0%, transparent 65%);
+  animation: fsp-float-c 40s ease-in-out infinite alternate;
+}
+@keyframes fsp-float-a { to { transform: translate3d(22vw, 18vh, 0) scale(1.2); } }
+@keyframes fsp-float-b { to { transform: translate3d(-18vw, -22vh, 0) scale(1.15); } }
+@keyframes fsp-float-c { to { transform: translate3d(-30vw, 10vh, 0) scale(1.3); } }
+
+.fsp-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.fsp-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 42%, transparent 38%, rgba(2, 3, 7, 0.78) 100%),
+    linear-gradient(to top, rgba(2, 3, 7, 0.65), transparent 32%);
+}
+
+.fsp-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.09;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ── Layout ────────────────────────────────────────────────────────────────── */
+.fsp-content {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.fsp-handle {
+  display: flex;
+  justify-content: center;
+  padding: max(10px, env(safe-area-inset-top)) 24px 2px;
+  cursor: grab;
+  user-select: none;
+}
+.fsp-handle span {
+  width: 42px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.fsp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+}
+
+.fsp-eyebrow {
+  text-align: center;
+  line-height: 1.35;
+  min-width: 0;
+}
+.fsp-eyebrow small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}
+.fsp-eyebrow strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  max-width: 56vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fsp-main {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: center;
+  row-gap: 26px;
+  padding: 4px 24px max(24px, env(safe-area-inset-bottom));
+  --art: min(74vw, 40vh, 340px);
+}
+.fsp-main::-webkit-scrollbar { display: none; }
+
+.fsp-root[data-lyrics='true'] .fsp-main { --art: min(52vw, 24vh, 220px); }
+
+.fsp-panel {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+@media (min-width: 960px) {
+  .fsp-main {
+    grid-template-columns: minmax(0, 1.1fr) minmax(340px, 440px);
+    align-items: center;
+    column-gap: clamp(64px, 8vw, 150px);
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 0 clamp(40px, 7vw, 120px) 32px;
+    --art: min(36vw, 56vh, 460px);
+  }
+  .fsp-root[data-lyrics='true'] .fsp-main { --art: min(36vw, 56vh, 460px); }
+}
+
+/* ── Cover ─────────────────────────────────────────────────────────────────── */
+.fsp-art-stage {
+  position: relative;
+  width: var(--art);
+  height: var(--art);
+  margin: calc(var(--art) * 0.16) 0 calc(var(--art) * 0.1);
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1), height 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  --rx: 0deg; --ry: 0deg; --gx: 30%; --gy: 18%;
+}
+@media (min-width: 960px) {
+  .fsp-art-stage { margin: 0; }
+}
+
+.fsp-art-reflect {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: -16%;
+  height: 26%;
+  border-radius: 50%;
+  background: rgba(var(--c0-rgb), 0.55);
+  filter: blur(42px);
+  opacity: calc(0.4 + var(--beat) * 0.45);
+  pointer-events: none;
+}
+
+.fsp-art {
+  position: absolute;
+  inset: 0;
+}
+
+.fsp-art-beat {
+  width: 100%;
+  height: 100%;
+  transform: scale(calc(1 + var(--beat) * 0.022));
+}
+
+.fsp-art-tilt {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 22px;
+  overflow: hidden;
+  transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow:
+    0 44px 90px -30px rgba(var(--c0-rgb), 0.7),
+    0 20px 44px -12px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(255, 255, 255, 0.09);
+}
+.fsp-art-tilt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.fsp-art-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--gx) var(--gy), rgba(255, 255, 255, 0.4), transparent 55%);
+  mix-blend-mode: soft-light;
+}
+
+/* ── Track info ────────────────────────────────────────────────────────────── */
+.fsp-meta { text-align: center; }
+
+.fsp-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(26px, 3.4vw, 46px);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  background: linear-gradient(180deg, #fff 35%, rgba(255, 255, 255, 0.72));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-bottom: 0.06em;
+}
+
+.fsp-artist {
+  margin-top: 8px;
+  font-size: 15.5px;
+  color: rgba(255, 255, 255, 0.68);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.fsp-artist .dot { color: rgba(255, 255, 255, 0.3); }
+.fsp-artist .album { color: var(--c0); font-weight: 500; }
+
+.fsp-chips {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.fsp-chips span {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 5px 11px;
+  border-radius: 100px;
+  color: rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(12px);
+}
+
+@media (min-width: 960px) {
+  .fsp-meta { text-align: left; }
+  .fsp-artist, .fsp-chips { justify-content: flex-start; }
+}
+
+/* ── Lyrics ────────────────────────────────────────────────────────────────── */
+.fsp-lyrics {
+  position: relative;
+  max-height: min(34vh, 300px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 26px 20px;
+  border-radius: 18px;
+  background: rgba(6, 8, 14, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px);
+  -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
+  text-align: center;
+}
+.fsp-lyrics::-webkit-scrollbar { display: none; }
+
+.fsp-lyric {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1.45;
+  margin: 7px 0;
+  color: rgba(255, 255, 255, 0.26);
+  transition: color 0.35s, transform 0.35s, text-shadow 0.35s;
+}
+.fsp-lyric.active {
+  color: #fff;
+  transform: scale(1.05);
+  text-shadow: 0 0 26px rgba(var(--c0-rgb), 0.65);
+}
+.fsp-lyric.label {
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(var(--c0-rgb), 0.6);
+  margin-top: 18px;
+}
+.fsp-lyrics-empty {
+  font-size: 13px;
+  font-style: italic;
+  color: rgba(255, 255, 255, 0.4);
+}
+@media (min-width: 960px) {
+  .fsp-lyrics { text-align: left; }
+  .fsp-lyric { transform-origin: left center; }
+}
+
+/* ── Scrubber ──────────────────────────────────────────────────────────────── */
+.fsp-scrub {
+  position: relative;
+  height: 46px;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+.fsp-scrub:focus-visible { box-shadow: 0 0 0 2px rgba(var(--c0-rgb), 0.6); border-radius: 6px; }
+
+.fsp-bars {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 2px;
+  align-items: center;
+  pointer-events: none;
+}
+.fsp-bars i {
+  display: block;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.fsp-bars.ghost { clip-path: inset(0 calc(100% - var(--hp)) 0 0); }
+.fsp-bars.ghost i { background: rgba(255, 255, 255, 0.34); }
+.fsp-bars.played {
+  clip-path: inset(0 calc(100% - var(--p)) 0 0);
+  filter: brightness(calc(1 + var(--beat) * 0.35)) drop-shadow(0 0 8px rgba(var(--c0-rgb), 0.55));
+}
+.fsp-bars.played i { background: linear-gradient(to top, var(--c1), var(--c0)); }
+
+.fsp-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--p);
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 12px rgba(var(--c0-rgb), 0.95), 0 0 2px #fff;
+  pointer-events: none;
+}
+
+.fsp-scrub-tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: rgba(10, 12, 20, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.fsp-times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────────────── */
+.fsp-btn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.75);
+  transition: color 0.2s, background 0.2s, transform 0.15s;
+}
+.fsp-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+.fsp-btn:active { transform: scale(0.9); }
+.fsp-btn.lg { width: 56px; height: 56px; color: rgba(255, 255, 255, 0.9); }
+.fsp-btn.sm { width: 36px; height: 36px; }
+.fsp-btn[data-active='true'] { color: var(--c0); }
+.fsp-btn[data-active='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--c0);
+  box-shadow: 0 0 8px var(--c0);
+}
+
+.fsp-transport {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+}
+@media (min-width: 960px) {
+  .fsp-transport { margin: 0; max-width: none; }
+}
+
+.fsp-play {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #06070b;
+  background:
+    radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.55), transparent 46%),
+    linear-gradient(140deg, var(--c0), var(--c1));
+  box-shadow:
+    0 0 calc(22px + var(--beat) * 48px) rgba(var(--c0-rgb), calc(0.35 + var(--beat) * 0.4)),
+    0 14px 32px -10px rgba(0, 0, 0, 0.7),
+    inset 0 -4px 10px rgba(0, 0, 0, 0.18);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.fsp-play:hover { transform: scale(1.06); }
+.fsp-play:active { transform: scale(0.93); }
+.fsp-play:disabled { cursor: default; }
+.fsp-play::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(var(--c0-rgb), 0.95) 60deg,
+    transparent 140deg,
+    rgba(var(--c1-rgb), 0.95) 240deg,
+    transparent 320deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+  opacity: 0.35;
+  animation: fsp-spin 3.2s linear infinite;
+  animation-play-state: paused;
+  transition: opacity 0.4s;
+}
+.fsp-play[data-playing='true']::before { opacity: 1; animation-play-state: running; }
+.fsp-play svg { position: relative; }
+
+.fsp-spinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(6, 7, 11, 0.85);
+  border-top-color: transparent;
+  animation: fsp-spin 0.8s linear infinite;
+}
+
+@keyframes fsp-spin { to { transform: rotate(360deg); } }
+
+/* ── Volume ────────────────────────────────────────────────────────────────── */
+.fsp-vol {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.6);
+}
+.fsp-vol-track {
+  flex: 1;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+}
+.fsp-vol-rail {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.fsp-vol-fill {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: var(--v);
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--c1), var(--c0));
+  box-shadow: 0 0 10px rgba(var(--c0-rgb), 0.45);
+}
+.fsp-vol-knob {
+  position: absolute;
+  left: var(--v);
+  top: 50%;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 12px rgba(var(--c0-rgb), 0.9);
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.fsp-vol-track:hover .fsp-vol-knob,
+.fsp-vol-track.dragging .fsp-vol-knob { transform: translate(-50%, -50%) scale(1); }
+
+/* Phones control volume with hardware buttons (and iOS ignores it anyway) */
+@media (hover: none) and (pointer: coarse) {
+  .fsp-vol { display: none; }
+}
+
+/* ── Up next ───────────────────────────────────────────────────────────────── */
+.fsp-next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 16px 10px 10px;
+  border-radius: 16px;
+  text-align: left;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px) saturate(1.4);
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+.fsp-next:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(var(--c0-rgb), 0.35);
+  transform: translateY(-1px);
+}
+.fsp-next-art {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.fsp-next-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.fsp-next-text small {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--c0);
+}
+.fsp-next-text strong,
+.fsp-next-text em {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fsp-next-text strong { font-size: 14px; font-weight: 600; }
+.fsp-next-text em { font-size: 12px; font-style: normal; color: rgba(255, 255, 255, 0.5); }
+.fsp-next-icon { color: rgba(255, 255, 255, 0.45); flex-shrink: 0; }
+
+@media (max-width: 959px) and (max-height: 780px) {
+  .fsp-next { display: none; }
+}
+
+/* ── Reduced motion ────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .fsp-bg-art,
+  .fsp-aurora span,
+  .fsp-play::before { animation: none; }
+  .fsp-art-beat { transform: none; }
+}
